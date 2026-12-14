@@ -1201,7 +1201,7 @@ async function loadVaccineBalances(version, month) {
   }
   if (version !== analyticsLoadVersion) return;
   let completedQuery = db.from("request_items_analytics")
-    .select("stock_item_id,item_code,item_name,requested_quantity")
+    .select("stock_item_id,requested_quantity")
     .eq("clinic_id", clinicConfig().requestClinicId)
     .in("status", ["approved", "done"]);
   if (/^\d{4}-\d{2}$/.test(month)) {
@@ -1222,20 +1222,13 @@ async function loadVaccineBalances(version, month) {
     if (data.length < 1000) break;
   }
   const consumptionByStockId = new Map();
-  const consumptionByCode = new Map();
-  const consumptionByName = new Map();
   completedRows.forEach((item) => {
     const quantity = toNumber(item.requested_quantity);
     if (item.stock_item_id != null) consumptionByStockId.set(String(item.stock_item_id), (consumptionByStockId.get(String(item.stock_item_id)) || 0) + quantity);
-    if (item.item_code) consumptionByCode.set(item.item_code.trim().toLowerCase(), (consumptionByCode.get(item.item_code.trim().toLowerCase()) || 0) + quantity);
-    if (item.item_name) consumptionByName.set(item.item_name.trim().toLowerCase(), (consumptionByName.get(item.item_name.trim().toLowerCase()) || 0) + quantity);
   });
   state.vaccineBalances = rows.map((row) => {
     const beginning = toNumber(row.beginning_quantity);
-    const consumed = consumptionByStockId.get(String(row.id))
-      ?? consumptionByCode.get(String(row.item_id || "").trim().toLowerCase())
-      ?? consumptionByName.get(String(row.description || "").trim().toLowerCase())
-      ?? 0;
+    const consumed = consumptionByStockId.get(String(row.id)) ?? 0;
     return {
     id: row.id,
     code: row.item_id || "",

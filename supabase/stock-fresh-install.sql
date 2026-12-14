@@ -70,7 +70,7 @@ create table public.stock_clinic_items (
   ending_quantity numeric not null default 0 check (ending_quantity >= 0),
   ending_amount numeric not null default 0
 );
-create unique index stock_clinic_items_code on public.stock_clinic_items (clinic_id, lower(btrim(item_id)));
+create index stock_clinic_items_code on public.stock_clinic_items (clinic_id, lower(btrim(item_id)));
 alter table public.stock_clinic_items enable row level security;
 revoke all on public.stock_clinic_items from public, anon, authenticated;
 grant select, insert on public.stock_clinic_items to authenticated;

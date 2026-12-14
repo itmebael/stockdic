@@ -3,6 +3,7 @@
 (() => {
   const dialog = $("stockImport");
   const file = $("stockFile");
+  const mode = $("stockImportMode");
   const confirm = $("confirmStockImport");
   const cancel = $("cancelStockImport");
   const headers = ["Item code", "Item", "Category", "Unit", "Quantity", "Unit price"];
@@ -30,6 +31,7 @@
   $("openStockImport").addEventListener("click", () => {
     reset();
     clinic = state.clinic;
+    mode.value = "update";
     file.value = "";
     $("stockImportTitle").textContent = "Import Stock · " + clinicConfig().name;
     dialog.showModal();
@@ -98,7 +100,7 @@
     throw new Error("Include Item code and Quantity, or Item ID and Ending Balance with Qty below it.");
   }
 
-  function readRows(book) {
+  function readRows(book, append = false) {
     const named = name => book.Sheets[Object.keys(book.Sheets).find(s => key(s) === name)];
     const summary = named("summary");
     if (key(summary?.A1?.v) === "clinic" && key(summary.A2?.v) !== key(clinicConfig().name)) {
@@ -125,7 +127,7 @@
       if (values.some(Boolean)) rows.push({ row: r + 1, values });
     }
     if (!rows.length) throw new Error("No stock rows found.");
-    return monthly ? combineReportLots(rows) : rows;
+    return monthly && !append ? combineReportLots(rows) : rows;
   }
 
   function combineReportLots(rows) {
@@ -155,7 +157,7 @@
     });
   }
 
-  function buildPlan(rows, stock) {
+  function buildPlan(rows, stock, append = false) {
     const byCode = new Map();
     for (const record of stock) {
       const code = key(record.item_id);
@@ -167,10 +169,10 @@
       const id = key(code);
       const reject = reason => { throw new Error(`Row ${row}: ${reason}`); };
       if (!id) reject("Item code is required.");
-      if (seen.has(id)) reject("Duplicate item code " + code);
+      if (!append && seen.has(id)) reject("Repeated code " + code + ". Choose Create separate items to keep every row.");
       seen.add(id);
-      const record = byCode.get(id);
-      if (record === null) reject("Multiple inventory records match " + code);
+      const record = append ? undefined : byCode.get(id);
+      if (record === null) reject("Multiple items match " + code + ". Edit the intended item individually or choose Create separate items.");
       const old = record && normalizeStock(record);
       if (!old && !(name && category && unit)) reject("New items need Item, Category and Unit.");
       if (old && ((name && key(name) !== key(old.name)) || (unit && key(unit) !== key(old.unit)))) {
@@ -190,7 +192,9 @@
   const getStock = () => fetchClinicRows(clinicConfig().table,
     "id,item_id,description,category,unit,ending_quantity,unit_price", "id");
 
-  file.addEventListener("change", async () => {
+  mode.addEventListener("change", previewImport);
+  file.addEventListener("change", previewImport);
+  async function previewImport() {
     reset();
     const token = version;
     const input = file.files[0];
@@ -199,10 +203,11 @@
       if (!window.XLSX) throw new Error("Excel support is unavailable. Reload the dashboard.");
       if (!/\.xlsx?$/i.test(input.name)) throw new Error("Choose an .xlsx or .xls file.");
       message("Checking stock against the current inventory…");
-      const rows = readRows(XLSX.read(await input.arrayBuffer(), { type: "array", cellDates: true }));
-      const stock = await getStock();
+      const append = mode.value === "append";
+      const rows = readRows(XLSX.read(await input.arrayBuffer(), { type: "array", cellDates: true }), append);
+      const stock = append ? [] : await getStock();
       if (token !== version || clinic !== state.clinic) return;
-      const preview = buildPlan(rows, stock);
+      const preview = buildPlan(rows, stock, append);
       plan = preview.filter(line => line.action !== "Unchanged");
       const created = plan.filter(line => !line.record).length;
       message(`${created} new · ${plan.length - created} balances to replace · ${preview.length - plan.length} unchanged`);
@@ -215,7 +220,7 @@
     } catch (error) {
       if (token === version) message(error.message, true);
     }
-  });
+  }
 
   function newRecord(line) {
     const amount = line.quantity * line.unitPrice;
@@ -231,12 +236,12 @@
 
   confirm.addEventListener("click", async () => {
     if (saving || !plan.length || clinic !== state.clinic) return;
-    saving = confirm.disabled = file.disabled = cancel.disabled = true;
+    saving = confirm.disabled = file.disabled = mode.disabled = cancel.disabled = true;
     const table = clinicConfig().table;
     let saved = 0;
     try {
       message("Checking for stock changes…");
-      const fresh = await getStock();
+      const fresh = mode.value === "append" ? [] : await getStock();
       const latest = new Map();
       for (const row of fresh) {
         const code = key(row.item_id);
@@ -281,7 +286,7 @@
       message(`${saved} of ${total} changes confirmed. ${error.message} Check inventory and select the file again.`, true);
       await Promise.allSettled([loadStock(), loadClinicRecordsPage("inventory")]);
     } finally {
-      saving = file.disabled = cancel.disabled = false;
+      saving = file.disabled = mode.disabled = cancel.disabled = false;
     }
   });
 })();

@@ -33,4 +33,13 @@ const combine=new Function(source.slice(source.indexOf("const headers"), source.
 const lot=(row,price,name="Pads")=>({row,values:["0012",name,"Supply","PCS","3",price]});
 assert.deepEqual(combine([lot(4,"5"),lot(5,"7")])[0].values.slice(4),["6","6"]);
 assert.throws(()=>combine([lot(4,"5"),lot(5,"7","Other")]),/conflicting/);
-console.log("Excel header and monthly report tests passed");
+const plan=new Function("normalizeStock",source.slice(source.indexOf("const headers"),source.indexOf("let version"))+
+  source.slice(source.indexOf("function buildPlan"),source.indexOf("const getStock"))+
+  "return buildPlan")(row=>row);
+const existing={item_id:"0012",name:"Pads",unit:"PCS",balance:8,price:2};
+const additions=plan([lot(4,"5"),lot(5,"7"),lot(6,"9","Other")],[existing],true);
+assert.deepEqual(additions.map(line=>[line.action,line.unitPrice]),[["Create",5],["Create",7],["Create",9]]);
+assert.equal(plan([lot(4,"5")],[existing])[0].action,"Replace");
+assert.throws(()=>plan([lot(4,"5")],[existing,existing]),/Multiple items/);
+assert.throws(()=>plan([lot(4,"5"),lot(5,"7")],[]),/Repeated code/);
+console.log("Excel header, duplicate item and monthly report tests passed");
