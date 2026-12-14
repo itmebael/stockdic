@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Management System | Request Dashboard</title>
+  <link rel="stylesheet" href="request-dashboard.css?v=signature-lines">
+  <link rel="stylesheet" href="stock-dashboard.css?v=20261214-isolation">
+  <link rel="stylesheet" href="dr-batch.css?v=20261214-isolation">
+</head>
+<body>
+  <section class="clinic-gate" id="clinicGate" aria-labelledby="clinicHeading">
+    <div class="clinic-decoration clinic-decoration-green" aria-hidden="true"></div>
+    <div class="clinic-decoration clinic-decoration-pink" aria-hidden="true"></div>
+    <div class="clinic-decoration clinic-decoration-blue" aria-hidden="true"></div>
+    <div class="clinic-dots clinic-dots-top" aria-hidden="true"></div>
+    <div class="clinic-dots clinic-dots-bottom" aria-hidden="true"></div>
+    <div class="clinic-picker">
+      <svg class="clinic-logo" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+        <defs><linearGradient id="clinicLogoGradient" x1="0" y1="65" x2="75" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#8bffdb"/><stop offset=".5" stop-color="#a9dcff"/><stop offset="1" stop-color="#b194ff"/></linearGradient></defs>
+        <path d="M34 5h12a9 9 0 0 1 9 9v11h11a9 9 0 0 1 9 9v12a9 9 0 0 1-9 9H55v11a9 9 0 0 1-9 9H34a9 9 0 0 1-9-9V55H14a9 9 0 0 1-9-9V34a9 9 0 0 1 9-9h11V14a9 9 0 0 1 9-9Z" fill="url(#clinicLogoGradient)"/>
+        <path d="M18 42h13l5 12 8-27 6 17h13" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="clinic-brand">INVENTORY MANAGEMENT SYSTEM</p>
+      <h1 id="clinicHeading">Stock clerk <em>login</em></h1>
+      <form id="clinicPasswordForm" class="clinic-password-form" method="post">
+        <label for="clerkName">Stock clerk name</label>
+        <input id="clerkName" name="username" autocomplete="username" maxlength="100" required placeholder="Full name">
+        <label for="clinicPassword">Password</label>
+        <input id="clinicPassword" name="password" type="password" autocomplete="current-password" required maxlength="72" aria-describedby="clinicPasswordMessage">
+        <label for="clerkClinic">Clinic</label>
+        <select id="clerkClinic" name="clinic" required>
+          <option value="">Choose your clinic</option>
+          <option value="new" id="newClinicOption" hidden disabled>+ Add new clinic</option>
+        </select>
+        <fieldset id="newClinicFields" disabled hidden>
+          <label for="newClinicName">Clinic name</label>
+          <input id="newClinicName" maxlength="80" placeholder="Enter clinic name" required>
+          <label for="newClinicColor">Clinic color</label>
+          <div class="clinic-color-row">
+            <input id="newClinicColor" type="color" value="#00796b">
+            <output id="newClinicSample" for="newClinicName newClinicColor">New clinic</output>
+          </div>
+          <small>Starts with an empty inventory. Other clerks can select this clinic when they register.</small>
+        </fieldset>
+        <small id="clinicDirectoryStatus" role="status">Loading clinics…</small>
+        <button type="button" id="retryDirectory" hidden>Retry loading clinics</button>
+        <p id="clinicPasswordMessage" role="status" aria-live="polite"></p>
+        <div class="clinic-password-actions">
+          <button id="clinicPasswordSubmit" type="submit" class="primary-btn">Log in</button>
+          <button id="toggleClerkAccount" type="button" class="secondary-btn">Create account</button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <div class="app" id="appShell" hidden>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation"><button type="button" id="closeSidebar" class="sidebar-close" aria-label="Close sidebar">&times;</button>
+      <div class="brand">
+        <span class="dashboard-brand-cross" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7 5l9 5"/></svg></span><h2>Inventory</h2>
+        <p>MANAGEMENT SYSTEM</p>
+      </div>
+
+      <nav class="navigation" aria-label="Clinic workspace"><p class="sidebar-section-label">WORKSPACE</p>
+<button class="nav-btn active" data-page="dashboard"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg></span>
+          Dashboard
+        </button>
+<button class="nav-btn" data-page="requests"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h5M9 12h6M9 16h6"/></svg></span>
+          Request Items
+        </button>
+<button class="nav-btn" data-page="inventory"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg></span>Inventory</button>
+<button class="nav-btn" data-page="analytics"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m6 10V4m6 16v-8m5 8H2"/></svg></span>
+          Analytics & Reports
+        </button>
+<p class="sidebar-section-label">RECORDS &amp; SETTINGS</p>
+<button class="nav-btn" data-page="dr"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5ZM8 7h8M8 11h8M8 15h5"/></svg></span>DR Receipt</button>
+<button class="nav-btn" data-page="receipts"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 7h6M9 11h6M9 15h4"/></svg></span>Request Receipt</button>
+<button class="nav-btn" data-page="audit"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10"/></svg></span>
+          Stock Audit
+        </button>
+<button class="nav-btn" data-page="configuration"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg></span>
+          Configuration
+        </button>
+      </nav>
+      <div class="sidebar-footer"><div class="sidebar-clinic"><span class="clinic-status-dot" aria-hidden="true"></span><div><strong id="sidebarClinicName">Clinic workspace</strong><small id="sidebarClerkName">Inventory Management System</small></div></div><button type="button" id="sidebarLogout" class="secondary-btn sidebar-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M9 12h12m-5-5 5 5-5 5"/></svg>Log out</button></div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <header class="topbar">
+        <button id="menuToggle" class="menu-toggle"
+                aria-label="Toggle navigation">
+          ☰
+        </button>
+
+        <div class="dashboard-page-heading">
+          <h1 id="pageTitle">Inventory Dashboard</h1>
+          <p id="dashboardSubtitle">Stock Request Management System</p>
+          <p class="scanner-page-description">Create a stock request for your department.</p>
+        </div>
+
+        <span id="stockSource" hidden>Clinic inventory</span>
+        <div id="scanReleaseHeader" hidden>
+          <div class="scanner-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5v10l-10 5-10-5V7l10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg>
+            Clinic Inventory
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboardPage" class="page active">
+        <section class="stock-overview" aria-labelledby="allStockHeading">
+          <div class="stock-heading">
+            <div>
+              <h2 id="allStockHeading">All Stock</h2>
+              <p>Swipe left or right to browse stock items.</p>
+            </div>
+            <div class="stock-arrows">
+              <button type="button" id="stockBack" aria-label="Previous stock items" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>
+              </button>
+              <button type="button" id="stockForward" aria-label="Next stock items" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="stockCards" aria-label="Stock items">Loading inventory…</div>
+          <div class="stock-footer">
+            <span>Rings show units on hand against the stock target. Select an item to set its levels.</span>
+            <strong id="stockRange" aria-live="polite"></strong>
+          </div>
+        </section>
+        <details id="dashboardRequests">
+          <summary>Request overview</summary>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h5M9 12h6M9 16h6"/></svg></div>
+            <span>Total Requests</span>
+            <strong id="totalRequests">—</strong>
+          </article>
+
+          <article class="stat-card"><div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg></div>
+            <span>Pending Requests</span>
+            <strong id="pendingRequests">—</strong>
+          </article>
+
+          <article class="stat-card"><div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 12 3 3 7-7M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg></div>
+            <span>Completed Requests</span>
+            <strong id="completedRequests">—</strong>
+          </article>
+
+          <article class="stat-card"><div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10"/></svg></div>
+            <span>Requested Item Types</span>
+            <strong id="requestedItemTypes">—</strong>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Recent Requests</h2>
+            <button class="primary-btn" id="openNewRequest">
+              + New Request
+            </button>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Department</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="recentRequestsBody">
+                <tr>
+                  <td colspan="5">Loading requests...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </details>
+      </section>
+
+      <!-- REQUEST ITEM PAGE -->
+      <section id="requestsPage" class="page">
+        <div class="panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Request Items</h2>
+              <p>Select items from the current clinic's stock.</p>
+              <a href="scan-request-items.html">Scan Request Items</a>
+            </div>
+
+            <button class="box-btn" id="toggleRequestBox" aria-label="Request Box, 0 items" title="Open Request Box" aria-controls="requestBox" aria-expanded="false">
+              <svg class="request-box-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-5 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>
+              <span id="boxCount" class="request-box-count" aria-hidden="true">0</span>
+            </button>
+          </div>
+
+          <div class="filter-grid">
+            <label>
+              Department
+              <select id="departmentSelect">
+                <option value="">Select department</option>
+              </select>
+            </label>
+
+            <label>
+              Category
+              <select id="categorySelect">
+                <option value="">All categories</option>
+              </select>
+            </label>
+
+            <label class="search-field">
+              Search Item
+              <input
+                id="itemSearch"
+                type="search"
+                placeholder="Search item name or code..."
+              >
+            </label>
+          </div>
+
+          <div class="request-box" id="requestBox" role="dialog" aria-modal="true" aria-labelledby="requestBoxTitle" hidden>
+            <div class="request-box-dialog">
+            <h3 id="requestBoxTitle">Selected Items</h3>
+
+            <div id="requestBoxItems">
+              No items selected.
+            </div>
+
+            <label>
+              Request Date
+              <input id="requestDate" type="date" required>
+            </label>
+
+            <label>
+              Requester Name
+              <input id="requesterName" type="text" autocomplete="name" placeholder="Enter requester's name">
+            </label>
+
+            <label>
+              Receiver Name (optional)
+              <input
+                id="receiverName"
+                type="text"
+                placeholder="Enter receiver's name (optional)"
+              >
+            </label>
+
+            <label>
+              Remarks
+              <textarea
+                id="requestRemarks"
+                rows="2"
+                placeholder="Optional remarks"
+              ></textarea>
+            </label>
+
+            <div class="form-actions">
+              <button type="button" class="primary-btn" id="previewRequest">
+                Preview Request
+              </button>
+              <button type="button" class="secondary-btn" id="cancelRequest">
+                Clear Request
+              </button>
+              <button type="button" class="secondary-btn" id="backRequestBox">
+                Back
+              </button>
+            </div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <h3>Available Stock Items</h3>
+            <span id="itemCount">0 items</span>
+          </div>
+
+          <div class="item-grid" id="itemGrid">
+            <p>Loading stock items...</p>
+          </div>
+
+          <p class="form-message" id="requestMessage"
+             role="status"></p>
+
+          <div class="form-actions">
+            <button class="save-btn" id="saveRequest">
+              Preview Request Box
+            </button>
+
+            <button class="secondary-btn" id="backToRequests">
+              Back to Requests
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="scanReleasePage" class="page">
+        <img class="scanner-hero" src="scanner-supply-box.png" alt="" width="1672" height="941">
+        <section id="guidedScan" class="panel guided-scan" aria-labelledby="guidedScanTitle" hidden>
+          <header class="guided-intro">
+            <h2 id="guidedScanTitle">New stock request</h2>
+            <p>Select a department and enter the requester’s name.</p>
+          </header>
+          <form id="guidedRequester">
+            <label>Department <select id="guidedDepartment" required disabled><option value="">Loading departments…</option></select></label>
+            <label>Requester name <input id="guidedName" autocomplete="name" maxlength="120" placeholder="Full name" required></label>
+            <button type="submit" class="primary-btn" id="guidedStart" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m6 0h4a2 2 0 0 0 2-2v-4M6 12h12"/></svg>
+              Open scanner
+            </button>
+          </form>
+          <p id="guidedPageMessage" class="guided-message" role="status" aria-atomic="true"></p>
+          <button type="button" class="secondary-btn" id="guidedReset" hidden>Start another request</button>
+        </section>
+        <dialog id="guidedItems" class="request-details-dialog guided-scan guided-scan-dialog" aria-labelledby="guidedDialogTitle">
+          <header class="guided-dialog-heading">
+            <h2 id="guidedDialogTitle" tabindex="-1">Scan items</h2>
+            <button type="button" class="secondary-btn" id="guidedClose" autofocus>Close</button>
+          </header>
+          <p id="guidedMessage" class="guided-message" role="status" aria-atomic="true"></p>
+          <div class="guided-camera">
+            <div id="guidedCameraView"></div>
+            <button type="button" class="secondary-btn" id="guidedStopCamera" hidden>Close camera</button>
+          </div>
+          <div class="guided-review">
+            <h3>Scanned items</h3>
+            <p id="guidedEmpty">Scan a bundle label to add your first item.</p>
+            <ul id="guidedItemList"></ul>
+            <div class="guided-actions">
+              <button type="button" class="secondary-btn" id="guidedNext">Scan another item</button>
+              <button type="button" class="primary-btn" id="guidedFinish" disabled>Save &amp; release</button>
+            </div>
+            <details class="guided-manual">
+              <summary>Use a handheld scanner</summary>
+              <form id="guidedManualScan">
+                <label>QR code <input id="guidedCode" autocomplete="off" required></label>
+                <button type="submit" class="secondary-btn" id="guidedAddCode">Add scan</button>
+              </form>
+            </details>
+          </div>
+        </dialog>
+      </section>
+
+      <!-- ANALYTICS AND REPORTS -->
+      <section id="analyticsPage" class="page">
+        <div class="panel analytics-panel">
+          <div class="panel-heading analytics-heading">
+            <div>
+              <span class="analytics-eyebrow">INVENTORY OVERVIEW</span>
+              <h2>Request Analytics</h2>
+              <p>Review requests, filter by category, and export a categorized report.</p>
+            </div>
+            <button class="primary-btn" id="printReport">Export Report</button>
+          </div>
+
+          <div class="analytics-filters">
+            <label>Month<input id="reportMonth" type="month"></label>
+            <label>Status
+              <select id="reportStatus">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="done">Done</option>
+              </select>
+            </label>
+            <label>Category
+              <select id="reportCategory"><option value="">All categories</option></select>
+            </label>
+            <label class="analytics-search">Search item
+              <input id="reportSearch" type="search" placeholder="Item name or code...">
+            </label>
+          </div>
+
+          <p id="analyticsPeriod" class="report-note" role="status" aria-live="polite"></p><div class="report-summary">
+            <article class="report-stat-card"><span>Request lines</span><strong id="reportItemCount">0</strong></article>
+            <article class="report-stat-card"><span>Completed quantity</span><strong id="reportCompletedQty">0</strong></article>
+          </div>
+
+          <section class="vaccine-balance-panel" aria-labelledby="vaccineBalanceTitle">
+            <div class="vaccine-balance-heading">
+              <div>
+                <span class="analytics-eyebrow">VACCINE INVENTORY</span>
+                <h3 id="vaccineBalanceTitle">Vaccine balance</h3>
+                <p id="vaccineBalancePeriod">Beginning balance minus completed vaccine requests for the selected month.</p>
+              </div>
+              <div class="vaccine-balance-actions">
+                <div class="vaccine-chart-legend" aria-label="Chart legend">
+                  <span><i class="vaccine-legend-beginning"></i>Beginning balance</span>
+                  <span><i class="vaccine-legend-consumed"></i>Consumed</span>
+                  <span><i class="vaccine-legend-ending"></i>Ending balance</span>
+                </div>
+                <button type="button" class="secondary-btn" id="downloadVaccineBalance" disabled>Download Excel</button>
+              </div>
+            </div>
+            <div id="vaccineBalanceTotals" class="vaccine-balance-totals" aria-live="polite"></div>
+            <div id="vaccineBalanceChart" class="vaccine-balance-chart" role="img" aria-label="Vaccine inventory balance chart" aria-live="polite">
+              <p class="report-empty">Loading vaccine balances...</p>
+            </div>
+          </section>
+
+          <div class="analytics-rankings" aria-live="polite">
+            <section class="analytics-ranking"><h3>Most active departments</h3><p>Top 10 by distinct requests in the selected filters.</p><ol id="departmentRanking"></ol></section>
+            <section class="analytics-ranking"><h3>Most requested items</h3><p>Top 10 by requested quantity in the selected filters.</p><ol id="itemRanking"></ol></section>
+          </div>
+          <div id="reportCards" class="report-category-list" aria-live="polite">
+            <p class="report-empty">Loading analytics...</p>
+          </div>
+
+          <p class="report-note">Confirming a release deducts its quantities from clinic stock.</p>
+        </div>
+      </section>
+      <section id="drPage" class="page">
+        <div class="panel">
+          <div class="panel-heading"><div><h2>DR Receipt</h2><p>Vaccine requests to head office and delivery receipts.</p></div><div class="form-actions"><button class="primary-btn" id="captureDrPhoto" type="button">Camera / Scan DR</button><button class="secondary-btn" id="previewDrExcel" type="button">Preview Excel</button><button class="secondary-btn" id="addOldDr">Add old DR</button><button class="primary-btn" id="requestVaccine">Request vaccine</button></div></div>
+          <div class="dr-filters"><label class="dr-status-filter">Show<select id="drStatusFilter"><option value="">All records</option><option value="to_acknowledge">To acknowledge</option><option value="acknowledged">Acknowledged</option></select></label><label class="dr-status-filter">Month<input id="drMonthFilter" type="month" aria-label="Filter DR receipts by month"></label><button type="button" id="clearDrMonth" class="secondary-btn">All months</button></div>
+          <p id="drMessage" role="status"></p><div id="drCards" class="receipt-strip"></div>
+        </div>
+      </section>
+      <section id="receiptsPage" class="page"><div class="panel"><div class="panel-heading"><h2>Request Receipt</h2><div><button class="secondary-btn" data-receipt-slide="-1" aria-label="Scroll receipts left">←</button> <button class="secondary-btn" data-receipt-slide="1" aria-label="Scroll receipts right">→</button></div></div><p>Swipe left or right to view thermal receipts.</p><div id="savedReceiptCards" class="receipt-strip" tabindex="0" aria-label="Request receipts"></div></div></section>
+      <section id="inventoryPage" class="page"><div class="panel"><div class="panel-heading"><div><h2>Inventory</h2><p id="inventorySummary"></p></div><div class="form-actions"><button type="button" class="secondary-btn" id="openCategoryLabels">Category QR Labels</button><button class="secondary-btn" id="addBufferRequest" type="button">+ Monthly buffer request</button><button type="button" class="secondary-btn" id="openStockImport">Import Stock</button><button class="primary-btn" id="downloadInventory">Download Excel</button></div></div><p id="inventoryMessage" role="status"></p><div class="table-scroll"><table><thead><tr><th>Item code</th><th>Item</th><th>Category</th><th>Unit</th><th>Quantity</th><th>Bundle QR</th></tr></thead><tbody id="inventoryList"></tbody></table></div><div class="inventory-pagination"><button type="button" class="secondary-btn" id="inventoryPrevious" aria-label="Previous inventory page">&larr;</button><span id="inventoryPageInfo" role="status" aria-live="polite"></span><button type="button" class="secondary-btn" id="inventoryNext" aria-label="Next inventory page">&rarr;</button></div><div class="buffer-heading"><h3>Monthly buffer requests</h3><label>Month<input id="bufferFilterMonth" type="month"></label></div><p id="bufferMessage" role="status"></p><div id="bufferCards" class="receipt-strip"></div></div></section>
+      <dialog id="drDialog" class="request-details-dialog" aria-labelledby="drDialogTitle"><button type="button" class="secondary-btn request-details-close" id="closeDrDialog">Close</button><h2 id="drDialogTitle">Vaccine request</h2><form id="drForm"><label>DR number<input id="drNumber" maxlength="100" placeholder="Enter when DR is available"></label><label>Date<input id="drDate" type="date" required></label><div class="table-scroll dr-vaccine-table"><table><thead><tr><th>Vaccine</th><th>Quantity</th><th>Action</th></tr></thead><tbody id="vaccineLines"></tbody></table></div><button type="button" class="secondary-btn" id="addVaccineLine">+ Add vaccine</button><div id="existingDr"></div><label>Attach DR (PDF or image)<input id="drFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label><p id="drFormMessage" role="status"></p><button class="primary-btn" id="saveDr" type="submit">Save</button></form></dialog>
+      <dialog id="drExcelDialog" class="request-details-dialog dr-excel-dialog" aria-labelledby="drExcelTitle"><button type="button" class="secondary-btn request-details-close" id="closeDrExcel">Close</button><h2 id="drExcelTitle">DR Receipt — Excel preview</h2><p id="drExcelInfo"></p><div class="table-scroll"><table><thead><tr><th>DR number</th><th>Vaccine</th><th>Quantity</th><th>Date</th><th>DR Image</th></tr></thead><tbody id="drExcelRows"></tbody></table></div><p id="drExcelMessage" role="status"></p><button type="button" class="primary-btn" id="downloadDrExcel">Download Excel</button></dialog>
+      <dialog id="bufferDialog" class="request-details-dialog buffer-dialog" aria-labelledby="bufferTitle"><button type="button" class="secondary-btn request-details-close" id="closeBuffer">Close</button><h2 id="bufferTitle">Monthly buffer request</h2><form id="bufferForm"><label>Request month<input id="bufferMonth" type="month" required></label><datalist id="bufferCategories"></datalist><div id="bufferLines"></div><button type="button" class="secondary-btn" id="addBufferLine">+ Add item by category</button><p id="bufferFormMessage" role="status"></p><button type="submit" class="primary-btn" id="saveBuffer">Save as Pending</button></form></dialog>
+      <dialog id="bufferApprovalDialog" class="request-details-dialog" aria-labelledby="bufferApprovalTitle"><button type="button" class="secondary-btn request-details-close" id="closeBufferApproval">Close</button><h2 id="bufferApprovalTitle">Approve buffer request</h2><div id="bufferApprovalItems"></div><form id="bufferApprovalForm"><label>Attach approval photo<input id="bufferPhoto" type="file" accept="image/jpeg,image/png,image/webp" required></label><p>Completing adds the requested quantities to clinic inventory.</p><p id="bufferApprovalMessage" role="status"></p><button type="submit" class="primary-btn" id="completeBuffer">Approve &amp; Complete</button></form></dialog>
+      <!-- CONFIGURATION -->
+      <section id="configurationPage" class="page">
+        <div class="panel">
+          <h2>Configuration</h2>
+          <p>
+            Manage inventory, dashboard color and audit signatures for the selected clinic.
+          </p>
+
+          <div class="config-grid">
+            <article class="config-card">
+              <h3>Add Item</h3>
+              <p>Create a new clinic inventory item.</p>
+              <button id="addItemButton" class="primary-btn">
+                Add Item
+              </button>
+            </article>
+
+            <article class="config-card">
+              <h3>Edit Item</h3>
+              <p>Update item information and unit price.</p>
+              <button id="editItemButton" class="primary-btn">
+                Edit Item
+              </button>
+            </article>
+
+            <article class="config-card">
+              <h3>Stock Management</h3>
+              <p>Record incoming and outgoing quantities.</p>
+              <button id="manageStockButton" class="primary-btn">
+                Manage Stock
+              </button>
+            </article>
+          </div>
+          <div class="clinic-preferences">
+            <article class="config-card">
+              <h3>Dashboard color</h3>
+              <p>Saved for everyone at this clinic in Supabase. Buttons use the selected color. Text adjusts for readability.</p>
+              <label>Accent color <input type="color" id="dashboardColor"></label>
+              <button type="button" class="secondary-btn" id="resetDashboardColor">Restore clinic color</button>
+              <small id="colorStatus" role="status"></small>
+            </article>
+            <article class="config-card">
+              <h3>Stock Audit signature</h3>
+              <p>Draw or import a PNG. Anyone registered at this clinic can use, replace or remove the saved signature. Registration is open to everyone.</p>
+              <img id="savedSignature" hidden alt="Saved clinic signature" style="max-width:100%;max-height:80px">
+              <input type="file" id="signaturePng" accept="image/png,.png" hidden>
+              <button type="button" class="secondary-btn" id="importSignature">Import PNG signature</button>
+              <canvas id="signaturePad" width="720" height="200" aria-label="Draw stockclerk signature"></canvas>
+              <button type="button" class="primary-btn" id="applySignature" disabled>Save to clinic</button>
+              <button type="button" class="secondary-btn" id="clearSignature">Clear drawing</button>
+              <button type="button" class="secondary-btn" id="removeSignature" hidden>Remove saved signature</button>
+              <small id="signatureStatus" role="status"></small>
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+      <div id="configurationModal" class="modal configuration-modal" hidden>
+        <div class="modal-content configuration-dialog">
+          <button type="button" class="dialog-close" id="closeConfigurationModal" aria-label="Close">&times;</button>
+          <div id="configurationForm"></div>
+        </div>
+      </div>
+
+      <!-- AUDIT -->
+      <section id="auditPage" class="page">
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Stock Audit</h2>
+              <label id="auditSignatureOption" hidden><input type="checkbox" id="includeSignature"> Include the saved clinic signature on every tag</label>
+              <small id="auditSignatureStatus" role="status"></small>
+              <p>Print 20 tags per short bond sheet (2 × 10). Print All includes every item at this clinic, even when filtered.</p>
+            </div>
+            <div class="audit-toolbar">
+              <label class="audit-search-filter" for="auditSearch">
+                Search items
+                <input id="auditSearch" type="search" placeholder="Name or item ID">
+              </label>
+              <label class="audit-category-filter" for="auditCategoryFilter">
+                Category
+                <select id="auditCategoryFilter">
+                  <option value="">All categories</option>
+                </select>
+              </label>
+              <button class="secondary-btn" id="printAllAudit" type="button" disabled>Print All</button>
+              <button class="primary-btn" id="printSelectedAudit" type="button" disabled>
+                Print selected (0)
+              </button>
+            </div>
+          </div>
+
+          <div class="item-grid" id="auditGrid">
+            <p>Loading audit items...</p>
+          </div>
+        </div>
+      </section>
+
+      <button
+        class="audit-print-float"
+        id="printSelectedAuditFloat"
+        type="button"
+        aria-label="Print selected audit items"
+        title="Print selected audit items"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" />
+          <path d="M17 11h.01" />
+        </svg>
+        <span id="auditPrintFloatCount">0</span>
+      </button>
+
+    </main>
+  </div>
+
+  <div id="quantityModal" class="modal" hidden>
+    <div class="modal-content request-dialog">
+      <button type="button" class="dialog-close" id="closeQuantity" aria-label="Close">×</button>
+      <h2 id="quantityItemName">Add item</h2>
+      <p id="quantityItemDetails"></p>
+      <label for="requestQuantity">Quantity</label>
+      <input id="requestQuantity" type="number" min="0.01" step="any" value="1">
+      <div class="receipt-actions">
+        <button type="button" class="secondary-btn" id="cancelQuantity">Cancel</button>
+        <button type="button" class="primary-btn" id="addQuantity">Add to Box</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="requestPreviewModal" class="modal" hidden>
+    <div class="modal-content request-preview-dialog">
+      <button type="button" class="dialog-close" id="closeRequestPreview" aria-label="Close">×</button>
+      <div id="requestPreviewContent"></div>
+      <p id="requestPreviewMessage" class="form-message" role="alert" hidden></p>
+      <div class="receipt-actions">
+        <button type="button" class="secondary-btn" id="cancelPreview">Cancel</button>
+        <button type="button" class="primary-btn" id="confirmSaveRequest">Save to Database</button>
+        <button type="button" class="secondary-btn" id="savePreviewImage">Save Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THERMAL RECEIPT MODAL -->
+  <dialog id="bundleLabelDialog" class="request-details-dialog" aria-labelledby="bundleLabelTitle">
+    <button type="button" class="secondary-btn request-details-close" id="closeBundleLabel">Close</button>
+    <h2 id="bundleLabelTitle">Bundle QR label</h2>
+    <p id="bundleLabelItem"></p>
+    <form id="bundleLabelForm">
+      <label>Units per bundle <input id="bundleSize" type="number" min="0.000000000000001" max="999999999999999" step="any" required autofocus></label>
+      <p id="bundleLabelMessage" role="status"></p>
+      <button type="submit" class="primary-btn">Preview label</button>
+    </form>
+  </dialog>
+
+  <dialog id="categoryLabelsDialog" class="request-details-dialog" aria-labelledby="categoryLabelsTitle">
+    <button type="button" class="secondary-btn request-details-close" id="closeCategoryLabels">Close</button>
+    <h2 id="categoryLabelsTitle">Category QR labels</h2>
+    <form id="categoryLabelsForm">
+      <label>Category <select id="bundleCategory" required></select></label>
+      <div id="categoryBundleItems"></div>
+      <p id="categoryLabelsMessage" role="status"></p>
+      <button type="submit" class="primary-btn" id="previewCategoryLabels">Preview labels</button>
+    </form>
+  </dialog>
+
+  <dialog id="bundleReleaseDialog" class="request-details-dialog" aria-labelledby="bundleReleaseTitle">
+    <button type="button" class="secondary-btn request-details-close" id="closeBundleRelease">Close</button>
+    <h2 id="bundleReleaseTitle">Scan &amp; Release</h2>
+    <p>Scan once for each bundle you hand over.</p>
+    <form id="bundleScanForm">
+      <label>QR scanner input <input id="bundleScanInput" autocomplete="off" autofocus></label>
+      <button type="submit" class="secondary-btn">Add scan</button>
+      <button type="button" class="secondary-btn" id="bundleCamera">Scan with camera</button>
+      <button type="button" class="secondary-btn" id="resetBundleScans">Clear scans</button>
+    </form>
+    <p id="bundleReleaseMessage" role="status" aria-atomic="true"></p>
+    <div id="bundleCameraView"></div>
+    <ul id="bundleReleaseItems"></ul>
+    <button type="button" class="primary-btn" id="confirmBundleRelease" disabled>Confirm release</button>
+  </dialog>
+
+  <dialog id="stockLevels" aria-labelledby="stockLevelTitle">
+    <form id="stockLevelForm">
+      <h2 id="stockLevelTitle">Stock levels</h2>
+      <p id="stockLevelItem"></p>
+      <label>Stock target<input type="number" name="target" required min="0" step="any"></label>
+      <label>Reorder at or below<input type="number" name="reorder" required min="0" step="any"></label>
+      <small>These levels are shared across this clinic in Supabase. They do not change inventory quantities.</small>
+      <p id="stockLevelError" role="alert"></p>
+      <div class="stock-level-actions">
+        <button type="button" id="clearLevels" class="secondary-btn">Clear levels</button>
+        <button type="button" id="cancelLevels" class="secondary-btn">Cancel</button>
+        <button type="submit" class="primary-btn">Save levels</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="stockImport" aria-labelledby="stockImportTitle">
+    <h2 id="stockImportTitle">Import Stock</h2>
+    <p>Use Item code and Quantity or a monthly REPORT sheet with Item ID and Ending Balance Qty. Matching lots in a three-row report are combined. New items use the weighted average price and existing items keep their price. Save recalculated formulas in Excel and review the preview before importing.</p>
+    <p>New codes require Item, Category and Unit. Optional Unit price defaults to zero for new items. Existing prices and details stay unchanged.</p>
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" id="stockTemplate">Download template</button>
+      <label>Excel file (.xlsx or .xls)<input type="file" id="stockFile" accept=".xlsx,.xls"></label>
+    </div>
+    <p id="stockImportStatus" role="status"></p>
+    <div class="table-scroll" id="stockImportPreview" hidden>
+      <table><thead><tr><th>Row</th><th>Item code</th><th>Item</th><th>Category</th><th>Unit</th><th>Current</th><th>New quantity</th><th>Unit price</th><th>Action</th></tr></thead>
+      <tbody id="stockImportRows"></tbody></table>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="secondary-btn" id="cancelStockImport">Cancel</button>
+      <button type="button" class="primary-btn" id="confirmStockImport" disabled>Confirm import</button>
+    </div>
+  </dialog>
+
+  <dialog id="auditPdfPreview" aria-labelledby="auditPdfHeading">
+    <div class="audit-pdf-actions">
+      <strong id="auditPdfHeading">Stock Audit · 2 × 10 · Short bond paper (8.5 × 11 in)</strong>
+      <button class="secondary-btn" type="button" id="toggleZeroQuantity">Hide 0 Quantity</button>
+      <button class="secondary-btn" type="button" id="toggleActualCount">Hide Actual Count</button>
+      <a class="primary-btn" id="downloadAuditPdf" download="stock-audit.pdf" hidden>Download PDF</a>
+      <button class="secondary-btn" type="button" id="closeAuditPdf">Close</button>
+    </div>
+    <p role="status" id="auditPdfStatus"></p>
+    <iframe title="Inventory tags PDF preview" id="auditPdfFrame" hidden></iframe>
+  </dialog>
+
+  <div id="receiptModal" class="modal" hidden>
+    <div class="modal-content">
+      <div id="receiptPrintArea" class="thermal-receipt"></div>
+
+      <div class="receipt-actions">
+        <button id="closeReceipt" class="secondary-btn">
+          Cancel
+        </button>
+
+        <button id="printReceipt" class="primary-btn">
+          Print
+        </button>
+        <button type="button" id="saveReceiptImage" class="secondary-btn">
+          Save as Image
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="config.js?v=20261214-login"></script>
+  <script src="clinic-access.js?v=20261214-login"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="request-dashboard.js?v=signature-lines"></script>
+  <script src="stock-dashboard.js?v=20261214-isolation"></script>
+  <script src="dr-parser.js?v=20261214-isolation"></script>
+  <script src="clinic-records.js?v=20261214-isolation"></script>
+  <script src="dr-batch-core.js?v=20261214-isolation"></script>
+  <script src="dr-batch.js?v=20261214-isolation"></script>
+  <script src="dr-notifications.js?v=20261214-isolation"></script>
+  <script src="inventory-buffer.js"></script>
+  <script src="stock-import.js?v=20261214-monthly"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="bundle-release.js?v=20261214-isolation"></script>
+  <script src="scan-request-flow.js?v=20261214-isolation"></script>
+</body>
+</html>

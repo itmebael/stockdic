@@ -1,0 +1,5 @@
+[functions.read-receipt]
+verify_jwt = false
+
+[functions.register-clerk]
+verify_jwt = false

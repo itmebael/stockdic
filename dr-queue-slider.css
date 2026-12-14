@@ -1,0 +1,49 @@
+/* Swipe between clinics on mobile; fit the registered clinics on larger screens. */
+body:has(.queue-board) { min-width: 0; }
+.queue-board {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0;
+  padding: 8px 0 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.queue-board > section {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 60dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.queue-slide-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.queue-slide-controls button { min-width: 44px; min-height: 44px; }
+#queueSlideLabel { text-align: center; font-weight: 700; }
+.queue-card h3 { overflow-wrap: anywhere; }
+@media (min-width: 721px) {
+  .queue-slide-controls { display: none; }
+  .queue-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(235px,100%), 1fr));
+    gap: 16px;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+  .queue-board > section {
+    width: auto;
+    scroll-snap-align: none;
+  }
+}
+@media (max-width: 720px) {
+  body:has(.queue-board) { padding: 12px; }
+  body:has(.queue-board) > header { padding: 18px; }
+}

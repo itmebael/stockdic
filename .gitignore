@@ -1,0 +1,7 @@
+*.xls
+*.xlsx
+*.zip
+*.pdf
+.env*
+node_modules/
+*.tmp

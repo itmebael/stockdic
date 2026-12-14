@@ -1,0 +1,50 @@
+.dr-batch-dialog { width: min(1160px, calc(100vw - 28px)); max-width: 1160px; max-height: 94dvh; padding: 28px; box-sizing: border-box; background: #f5f8f7; border: 1px solid #dce6e1; border-radius: 24px; color: #203b32; }
+.dr-batch-dialog::backdrop { background: #102c2866; backdrop-filter: blur(4px); }
+.dr-batch-header, .dr-batch-footer, .dr-batch-card-heading, .dr-batch-arrows { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.dr-batch-header { align-items: flex-start; margin-bottom: 24px; }
+.dr-batch-header h2 { margin: 4px 0 8px; font-size: 28px; }
+.dr-batch-header p { margin: 0; }
+.dr-batch-eyebrow { color: var(--clinic-accent, #238753); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.dr-batch-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 0 0 24px; }
+.dr-batch-stats .stat-card { padding: 18px; border: 1px solid #e1e9e4; border-radius: 16px; background: white; }
+.dr-batch-stats .stat-card strong { display: block; font-size: 28px; margin-top: 6px; }
+#drBatchScanning, #drBatchReview { background: white; border: 1px solid #e1e9e4; border-radius: 18px; padding: 20px; }
+#drBatchScanning[hidden], #drBatchReview[hidden] { display: none !important; }
+#drBatchProgress { width: 100%; height: 12px; accent-color: var(--clinic-accent, #238753); }
+#drBatchQueue { max-height: 42dvh; overflow: auto; padding: 0; list-style: none; }
+#drBatchQueue li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 10px; border-bottom: 1px solid #e7eeea; }
+#drBatchQueue li strong { overflow-wrap: anywhere; }
+#drBatchQueue li span { font-size: 13px; color: #62766b; }
+#drBatchQueue li[data-status="scanning"] { background: #e7f7ed; border-radius: 10px; }
+.dr-batch-slides { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 20px; overscroll-behavior-x: contain; padding-bottom: 12px; }
+.dr-batch-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; box-sizing: border-box; }
+.dr-batch-card-heading { margin: 6px 0 16px; }
+.dr-batch-card-heading h4 { margin: 0; overflow-wrap: anywhere; }
+.dr-batch-badge { border-radius: 20px; background: var(--clinic-soft, #eaf5ee); color: var(--clinic-accent, #246b45); padding: 6px 12px; font-size: 12px; white-space: nowrap; text-transform: capitalize; }
+.dr-batch-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.dr-batch-image { background: #edf2ef; border: 1px solid #e0e8e3; border-radius: 12px; overflow: auto; max-height: 65dvh; min-height: 180px; }
+.dr-batch-image img { display: block; width: 100%; height: auto; }
+.dr-batch-fields { min-width: 0; }
+.dr-batch-fields label { display: block; margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.dr-batch-fields input:not([type="checkbox"]) { display: block; width: 100%; min-height: 42px; border: 1px solid #cddbd2; border-radius: 8px; padding: 8px; box-sizing: border-box; font: inherit; margin-top: 6px; }
+.dr-batch-fields td { padding: 6px; }
+.dr-batch-fields td:nth-child(2) { width: 88px; }
+.dr-batch-fields .dr-batch-confirm { display: flex; align-items: flex-start; gap: 10px; padding: 14px; margin-top: 18px; background: #f0f8f2; border-radius: 10px; font-weight: 400; line-height: 1.5; }
+.dr-batch-confirm input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; accent-color: #238753; }
+.dr-batch-card-message { font-size: 14px; color: #695122; background: #fff8e8; padding: 12px; border-radius: 10px; margin-top: 0; }
+.dr-batch-footer { margin-top: 20px; }
+.dr-batch-footer p { flex: 1; font-size: 14px; line-height: 1.5; }
+.dr-batch-footer button { flex-shrink: 0; }
+.dr-batch-dialog .panel-heading { flex-wrap: wrap; }
+.dr-batch-dialog .panel-heading h3 { margin: 0 0 8px; }
+.dr-batch-dialog .panel-heading p { font-size: 13px; color: #62766b; }
+@media (max-width: 700px) {
+  .dr-batch-dialog { padding: 16px; width: calc(100vw - 12px); border-radius: 18px; }
+  .dr-batch-header h2 { font-size: 22px; }
+  .dr-batch-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .dr-batch-card-body { grid-template-columns: 1fr; gap: 16px; }
+  .dr-batch-image { max-height: 42dvh; }
+  .dr-batch-footer { align-items: stretch; flex-direction: column; gap: 6px; }
+  #drBatchScanning, #drBatchReview { padding: 12px; }
+  #drBatchQueue li { flex-direction: column; gap: 6px; }
+}

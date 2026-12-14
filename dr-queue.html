@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DR Queue</title>
+  <link rel="stylesheet" href="dr-queue.css?v=20261214-directory">
+  <link rel="stylesheet" href="dr-theme.css?v=20261214-directory">
+  <link rel="stylesheet" href="dr-queue-slider.css?v=20261214-directory">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></head>
+<body>
+  <header><div><p class="eyebrow">DELIVERY RECEIPTS</p><h1>DR Queue</h1></div><div class="toolbar"><span id="queueTotal" role="status"></span><button id="refreshQueue" type="button">Refresh</button><a id="backToClinic" href="dr-capture.html">Back to camera</a></div></header>
+  <p id="queueMessage" role="status">Loading receipts…</p>
+  <nav class="queue-slide-controls" aria-label="Clinic slides"><button id="previousClinic" type="button" aria-label="Previous clinic">&#8592;</button><span id="queueSlideLabel" role="status"></span><button id="nextClinic" type="button" aria-label="Next clinic">&#8594;</button></nav>
+  <main class="queue-board" aria-label="Unacknowledged delivery receipts" tabindex="0">
+  </main>
+  <script src="config.js?v=20261214-directory"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="dr-queue.js?v=20261214-directory"></script>
+</body>
+</html>
