@@ -2812,6 +2812,11 @@ $("editItemButton").addEventListener(
         </label>
 
         <label>
+          Search Item
+          <input type="search" id="editStockSearch" placeholder="Search by item name or code" autocomplete="off">
+        </label>
+
+        <label>
           Select Item
 
           <select
@@ -2905,15 +2910,24 @@ $("editItemButton").addEventListener(
       form.elements.unit_price.value = item?.price ?? "";
     }
 
+    const search = $("editStockSearch");
+    search.addEventListener("input", refreshEditItemOptions);
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+
     function refreshEditItemOptions() {
       const selectedId = form.elements.id.value;
       const selectedCategory = form.elements.category_filter.value;
+      const query = search.value.trim().toLowerCase();
       const availableItems = state.stock.filter(
-        (item) => !selectedCategory || item.category === selectedCategory
+        (item) => (!selectedCategory || item.category === selectedCategory) &&
+          (!query || item.name.toLowerCase().includes(query) ||
+            String(item.code ?? "").toLowerCase().includes(query))
       );
 
       form.elements.id.innerHTML =
-        '<option value="">Select an item</option>' +
+        '<option value="">' + (availableItems.length ? "Select an item" : "No matching items") + '</option>' +
         availableItems.map((item) =>
           '<option value="' + item.id + '">' +
             escapeHTML(item.name) +
@@ -2924,7 +2938,7 @@ $("editItemButton").addEventListener(
         (item) => String(item.id) === selectedId
       );
       form.elements.id.value = selectedItem ? selectedId : "";
-      populateEditItemFields(selectedItem);
+      if (selectedId && !selectedItem) populateEditItemFields(null);
     }
 
     form.elements.category_filter.addEventListener(
