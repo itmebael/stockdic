@@ -3191,3 +3191,11 @@ button[data-receipt-id] {
 #deleteInventory:disabled { opacity: .5; cursor: default; }
 #deleteInventory:enabled:hover { color: white; background: #b42318; }
 
+
+.inventory-print { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; max-width: 100%; }
+#inventoryPrintCategory { width: auto; max-width: min(100%, 240px); min-width: 0; }
+@media (max-width: 700px) {
+  .inventory-print { width: 100%; }
+  .inventory-print label { width: 100%; }
+  #inventoryPrintCategory { flex: 1 1 140px; }
+}

@@ -42,6 +42,7 @@ async function loadClinicRecordsPage(page) {
       const version = ++inventoryVersion;
       inventorySelection.clear();
       clinicRecords.inventory = [];
+      setInventoryPrintCategories([]);
       $("inventorySummary").textContent = "";
       renderInventoryPage();
       const inventory = await fetchClinicRows(clinicConfig().table, "id,item_id,description,category,unit,ending_quantity", "id");
@@ -49,6 +50,7 @@ async function loadClinicRecordsPage(page) {
       inventoryClinic = clinic;
       clinicRecords.inventory = inventory.map(normalizeStock);
       const rows = groupInventory(clinicRecords.inventory);
+      setInventoryPrintCategories(rows);
       $("inventorySummary").textContent = `${rows.length} item types · Total quantity: ${formatQuantity(rows.reduce((sum, item) => sum + item.balance, 0))} (mixed units)`;
       clinicRecords.inventoryPage = 0;
       renderInventoryPage();
@@ -514,6 +516,56 @@ function groupInventory(items) {
   }
   return [...groups.values()];
 }
+
+function inventoryCategories(items) {
+  const categories = new Map();
+  for (const item of items) {
+    const name = item.category.trim().replace(/\s+/g, " ") || "Uncategorized";
+    const key = name.toLowerCase();
+    if (!categories.has(key)) categories.set(key, {key, name, items: []});
+    categories.get(key).items.push(item);
+  }
+  return [...categories.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+
+function setInventoryPrintCategories(items) {
+  const select = $("inventoryPrintCategory");
+  select.replaceChildren(new Option("All categories", ""));
+  for (const category of inventoryCategories(items)) {
+    select.add(new Option(category.name, category.key));
+  }
+  select.disabled = $("printInventory").disabled = !items.length;
+}
+
+function inventoryPrintHTML(items, selected, clinic, date) {
+  const categories = inventoryCategories(items).filter(group => !selected || group.key === selected);
+  return `<style>
+    section + section { break-before: page; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    table { table-layout: fixed; }
+    th, td { overflow-wrap: anywhere; }
+    th:last-child, td:last-child { text-align: right; }
+    th.report-heading { text-align: left; border: 0; padding: 0 0 12px; }
+    .report-heading strong { display: block; font-size: 19px; margin: 6px 0; }
+  </style>` + categories.map(group => `<section><table>
+    <colgroup><col style="width:22%"><col style="width:46%"><col style="width:16%"><col style="width:16%"></colgroup>
+    <thead><tr><th class="report-heading" colspan="4">
+      ${escapeHTML(clinic)} · Inventory · ${escapeHTML(date)}
+      <strong>${escapeHTML(group.name)}</strong>
+      ${group.items.length} ${group.items.length === 1 ? "item" : "items"}
+    </th></tr>
+    <tr><th>Item code</th><th>Item</th><th>Unit</th><th>Quantity</th></tr></thead>
+    <tbody>${group.items.sort((a,b) => a.name.localeCompare(b.name)).map(item =>
+      `<tr><td>${escapeHTML(item.code)}</td><td>${escapeHTML(item.name)}</td><td>${escapeHTML(item.unit)}</td><td>${formatQuantity(item.balance)}</td></tr>`
+    ).join("")}</tbody></table></section>`).join("");
+}
+
+$("printInventory").addEventListener("click", () => {
+  if (inventoryClinic !== state.clinic || !inventoryGroups.length) return;
+  const date = new Date().toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
+  openPrintableHTML(inventoryPrintHTML(inventoryGroups, $("inventoryPrintCategory").value, clinicConfig().name, date));
+});
 
 function inventoryBundleButtons(group) {
   return group.members.map(item => {
