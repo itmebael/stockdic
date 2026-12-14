@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventory Management System | Request Dashboard</title>
-  <link rel="stylesheet" href="request-dashboard.css?v=signature-lines">
+  <link rel="stylesheet" href="request-dashboard.css?v=two-inch-tags">
   <link rel="stylesheet" href="stock-dashboard.css?v=20261214-isolation">
   <link rel="stylesheet" href="dr-batch.css?v=20261214-isolation">
 </head>
@@ -505,7 +505,7 @@
               <h2>Stock Audit</h2>
               <label id="auditSignatureOption" hidden><input type="checkbox" id="includeSignature"> Include the saved clinic signature on every tag</label>
               <small id="auditSignatureStatus" role="status"></small>
-              <p>Print 20 tags per short bond sheet (2 × 10). Print All includes every item at this clinic, even when filtered.</p>
+              <p>Print 10 tags, each 2 inches tall, per short bond sheet (2 × 5). Print All includes every item at this clinic, even when filtered.</p>
             </div>
             <div class="audit-toolbar">
               <label class="audit-search-filter" for="auditSearch">
@@ -651,8 +651,9 @@
 
   <dialog id="auditPdfPreview" aria-labelledby="auditPdfHeading">
     <div class="audit-pdf-actions">
-      <strong id="auditPdfHeading">Stock Audit · 2 × 10 · Short bond paper (8.5 × 11 in)</strong>
+      <strong id="auditPdfHeading">Stock Audit · 2 × 5 · Short bond paper (8.5 × 11 in)</strong>
       <button class="secondary-btn" type="button" id="toggleZeroQuantity">Hide 0 Quantity</button>
+      <button class="secondary-btn" type="button" id="togglePreCount">Hide Pre Count</button>
       <button class="secondary-btn" type="button" id="toggleActualCount">Hide Actual Count</button>
       <a class="primary-btn" id="downloadAuditPdf" download="stock-audit.pdf" hidden>Download PDF</a>
       <button class="secondary-btn" type="button" id="closeAuditPdf">Close</button>
@@ -687,7 +688,7 @@
   <script src="config.js?v=20261214-login"></script>
   <script src="clinic-access.js?v=20261214-login"></script>
   <script async src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="request-dashboard.js?v=signature-lines"></script>
+  <script src="request-dashboard.js?v=two-inch-tags"></script>
   <script src="stock-dashboard.js?v=20261214-isolation"></script>
   <script src="dr-parser.js?v=20261214-isolation"></script>
   <script src="clinic-records.js?v=20261214-isolation"></script>

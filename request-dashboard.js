@@ -2037,7 +2037,7 @@ $("includeSignature").addEventListener("change", event => {
 
 const selectedAuditIds = new Set();
 
-function auditTagHTML(item, signature = $("includeSignature").checked && stockclerkSignature, hideActual = false) {
+function auditTagHTML(item, signature = $("includeSignature").checked && stockclerkSignature, hideActual = false, hidePre = false) {
   const location = clinicConfig().name.replace(/ Clinic$/, "") + " Stock Room";
   const date = new Date().toLocaleDateString("en-PH", { dateStyle: "short" });
   return `
@@ -2048,7 +2048,7 @@ function auditTagHTML(item, signature = $("includeSignature").checked && stockcl
         <tr><td>Pre count Date:</td><td>${escapeHTML(date)}</td><td>Location:</td><td>${escapeHTML(location)}</td></tr>
         <tr><td>Item Code:</td><td colspan="3">${escapeHTML(item.code || "—")}</td></tr>
         <tr><td>Item Name:</td><td colspan="3">${escapeHTML(item.name)}</td></tr>
-        <tr><td>Pre Count:</td><td>${formatQuantity(item.balance)}</td><td>Actual Count:</td><td>${hideActual ? "" : formatQuantity(item.balance)}</td></tr>
+        <tr><td>Pre Count:</td><td>${hidePre ? "" : formatQuantity(item.balance)}</td><td>Actual Count:</td><td>${hideActual ? "" : formatQuantity(item.balance)}</td></tr>
         <tr><td>Stock Clerk Signature</td><td>${signature ? `<img class="stockclerk-mark" alt="Stockclerk signature" src="${signature}">` : ""}</td><td>Verifier Signature</td><td></td></tr>
       </tbody>
     </table>`;
@@ -2325,10 +2325,11 @@ $("printSelectedAudit").addEventListener(
 
 $("printAllAudit").addEventListener("click", () => previewAuditPdf(state.stock));
 
-const auditRows = 10;
+const auditRows = 5;
+const auditTagHeight = 2 * 72; // PDF points
 const auditTagsPerSheet = 2 * auditRows;
 // Letter portrait in PDF points, with 20 pt margins and a 4 pt center gutter.
-async function createAuditPdf(items, hideActual) {
+async function createAuditPdf(items, hideActual, hidePre) {
   const signature = $("includeSignature").checked && stockclerkSignature;
   const pdf = await PDFLib.PDFDocument.create();
   const mark = signature ? await pdf.embedPng(signature) : null;
@@ -2340,13 +2341,13 @@ async function createAuditPdf(items, hideActual) {
     const slot = index % auditTagsPerSheet;
     if (!slot) page = pdf.addPage([612, 792]);
     const left = 20 + (slot % 2) * 288;
-    const top = 772 - Math.floor(slot / 2) * (752 / auditRows);
-    template.innerHTML = auditTagHTML(item, false, hideActual);
+    const top = 772 - Math.floor(slot / 2) * (auditTagHeight + 8);
+    template.innerHTML = auditTagHTML(item, false, hideActual, hidePre);
     const rows = template.content.querySelector("table").rows;
     for (const row of rows) {
       const edges = row.rowIndex === 5 ? [0, 52, 142, 194, 284] : [0, 74, 142, 213, 284];
-      const rowHeight = 10;
-      const height = row.rowIndex === 5 ? 73.5 - 5 * rowHeight : rowHeight;
+      const rowHeight = 20;
+      const height = row.rowIndex === 5 ? auditTagHeight - 5 * rowHeight : rowHeight;
       const y = top - row.rowIndex * rowHeight - height;
       let column = 0;
       for (const cell of row.cells) {
@@ -2394,7 +2395,7 @@ async function createAuditPdf(items, hideActual) {
 
       }
     }
-    page.drawRectangle({ x: left, y: top - 73.5, width: 284, height: 73.5,
+    page.drawRectangle({ x: left, y: top - auditTagHeight, width: 284, height: auditTagHeight,
       borderWidth: 0.8, borderColor: PDFLib.grayscale(0) });
     if (slot === auditTagsPerSheet - 1) await new Promise(resolve => setTimeout(resolve, 0));
   }
@@ -2402,11 +2403,13 @@ async function createAuditPdf(items, hideActual) {
 }
 
 let auditPreviewId = 0;
+const preToggle = $("togglePreCount");
 const actualToggle = $("toggleActualCount");
 const zeroToggle = $("toggleZeroQuantity");
 $("closeAuditPdf").addEventListener("click", () => $("auditPdfPreview").close());
 $("auditPdfPreview").addEventListener("close", () => {
   auditPreviewId++;
+  preToggle.onclick = null;
   actualToggle.onclick = null;
   zeroToggle.onclick = null;
   const link = $("downloadAuditPdf");
@@ -2415,7 +2418,7 @@ $("auditPdfPreview").addEventListener("close", () => {
   link.removeAttribute("href");
 });
 
-async function previewAuditPdf(allItems, hideActual = false, hideZero = false) {
+async function previewAuditPdf(allItems, hideActual = false, hideZero = false, hidePre = false) {
   if (!allItems.length) return;
   const items = hideZero ? allItems.filter(item => Number(item.balance) !== 0) : allItems;
   const id = ++auditPreviewId;
@@ -2426,10 +2429,12 @@ async function previewAuditPdf(allItems, hideActual = false, hideZero = false) {
   frame.removeAttribute("src");
   if (link.href) URL.revokeObjectURL(link.href);
   link.removeAttribute("href");
+  preToggle.textContent = hidePre ? "Show Pre Count" : "Hide Pre Count";
+  preToggle.onclick = () => previewAuditPdf(allItems, hideActual, hideZero, !hidePre);
   actualToggle.textContent = hideActual ? "Show Actual Count" : "Hide Actual Count";
-  actualToggle.onclick = () => previewAuditPdf(allItems, !hideActual, hideZero);
+  actualToggle.onclick = () => previewAuditPdf(allItems, !hideActual, hideZero, hidePre);
   zeroToggle.textContent = hideZero ? "Show 0 Quantity" : "Hide 0 Quantity";
-  zeroToggle.onclick = () => previewAuditPdf(allItems, hideActual, !hideZero);
+  zeroToggle.onclick = () => previewAuditPdf(allItems, hideActual, !hideZero, hidePre);
   if (!items.length) {
     status.textContent = "All quantities are zero. Select Show 0 Quantity to restore the tags.";
     return;
@@ -2437,10 +2442,10 @@ async function previewAuditPdf(allItems, hideActual = false, hideZero = false) {
   status.textContent = "Preparing inventory tags…";
   if (!$("auditPdfPreview").open) $("auditPdfPreview").showModal();
   try {
-    const bytes = await createAuditPdf(items, hideActual);
+    const bytes = await createAuditPdf(items, hideActual, hidePre);
     if (id !== auditPreviewId) return;
     link.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    link.download = "stock-audit-2x10-" + state.clinic + (hideZero ? "-exclude-zero" : "") + (hideActual ? "-blank-actual" : "") + ".pdf";
+    link.download = "stock-audit-2x5-" + state.clinic + (hideZero ? "-exclude-zero" : "") + (hidePre ? "-blank-pre" : "") + (hideActual ? "-blank-actual" : "") + ".pdf";
     frame.src = link.href + "#zoom=page-fit";
     frame.hidden = link.hidden = false;
     status.textContent = items.length + " tags · " + Math.ceil(items.length / auditTagsPerSheet) + " sheet(s)";
