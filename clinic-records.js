@@ -38,7 +38,16 @@ async function loadClinicRecordsPage(page) {
       });
       target.innerHTML = rows.reverse().map((row) => `<article class="thermal-receipt-preview"><div class="thermal-receipt">${thermalRequestReceiptHTML(row, byRequest.get(row.id) || [])}</div><button type="button" class="secondary-btn" data-saved-receipt="${Number(row.id)}">Open / Print receipt</button></article>`).join("") || "No request receipts yet.";
     } else {
-      clinicRecords.inventory = (await fetchClinicRows(clinicConfig().table, "id,item_id,description,category,unit,ending_quantity", "id")).map(normalizeStock);
+      const clinic = state.clinic;
+      const version = ++inventoryVersion;
+      inventorySelection.clear();
+      clinicRecords.inventory = [];
+      $("inventorySummary").textContent = "";
+      renderInventoryPage();
+      const inventory = await fetchClinicRows(clinicConfig().table, "id,item_id,description,category,unit,ending_quantity", "id");
+      if (clinic !== state.clinic || version !== inventoryVersion) return;
+      inventoryClinic = clinic;
+      clinicRecords.inventory = inventory.map(normalizeStock);
       const rows = clinicRecords.inventory;
       $("inventorySummary").textContent = `${rows.length} item types · Total quantity: ${formatQuantity(rows.reduce((sum, item) => sum + item.balance, 0))} (mixed units)`;
       clinicRecords.inventoryPage = 0;
@@ -489,12 +498,74 @@ $("downloadInventory").addEventListener("click", async () => {
   finally { button.disabled = false; }
 });
 
+const inventorySelection = new Set();
+let inventoryClinic, inventoryVersion = 0, deletingInventory = false;
+
+function updateInventorySelection() {
+  const count = inventorySelection.size;
+  const total = clinicRecords.inventory.length;
+  const all = $("inventoryAll");
+  all.disabled = deletingInventory || !total;
+  all.checked = total > 0 && count === total;
+  all.indeterminate = count > 0 && count < total;
+  $("inventorySelected").textContent = count + " selected";
+  $("deleteInventory").disabled = deletingInventory || !count;
+  for (const box of $("inventoryList").querySelectorAll("[data-stock-select]")) {
+    box.checked = inventorySelection.has(box.value);
+    box.disabled = deletingInventory;
+  }
+}
+
+$("inventoryAll").addEventListener("change", event => {
+  inventorySelection.clear();
+  if (event.target.checked) {
+    for (const item of clinicRecords.inventory) inventorySelection.add(String(item.id));
+  }
+  updateInventorySelection();
+});
+
+$("inventoryList").addEventListener("change", ({target}) => {
+  if (!target.matches("[data-stock-select]")) return;
+  if (target.checked) inventorySelection.add(target.value);
+  else inventorySelection.delete(target.value);
+  updateInventorySelection();
+});
+
+$("deleteInventory").addEventListener("click", async () => {
+  const clinic = inventoryClinic;
+  const ids = [...inventorySelection];
+  if (!ids.length || deletingInventory || clinic !== state.clinic) return;
+  if (!confirm(`Permanently delete ${ids.length} selected stock item(s) from ${clinicConfig().name} across all pages? This cannot be undone.`)) return;
+  deletingInventory = true;
+  updateInventorySelection();
+  const message = $("inventoryMessage");
+  message.textContent = "Deleting…";
+  let deleted = false;
+  try {
+    const {error} = await db.rpc("delete_inventory_items", {p_clinic: clinic, p_ids: ids});
+    if (error) throw error;
+    if (clinic !== state.clinic) return;
+    deleted = true;
+    await Promise.all([loadClinicRecordsPage("inventory"), loadStock()]);
+    if (clinic === state.clinic && !message.textContent) message.textContent = `Deleted ${ids.length} stock item(s).`;
+  } catch (error) {
+    if (clinic !== state.clinic) return;
+    message.textContent = deleted ? "Items deleted. Reload to refresh stock." :
+      error.code === "23503" ? "Nothing deleted. Deselect items linked to existing requests and retry." :
+      databaseFailureMessage(error);
+  } finally {
+    deletingInventory = false;
+    updateInventorySelection();
+  }
+});
+
 function renderInventoryPage() {
   const rows = clinicRecords.inventory;
   const pages = Math.max(1, Math.ceil(rows.length / 10));
   clinicRecords.inventoryPage = Math.max(0, Math.min(clinicRecords.inventoryPage, pages - 1));
   const start = clinicRecords.inventoryPage * 10;
-  $("inventoryList").innerHTML = rows.slice(start, start + 10).map((item) => `<tr><td data-label="Item code">${escapeHTML(item.code)}</td><td data-label="Item">${escapeHTML(item.name)}</td><td data-label="Category">${escapeHTML(item.category)}</td><td data-label="Unit">${escapeHTML(item.unit)}</td><td data-label="Quantity">${formatQuantity(item.balance)}</td><td data-label="Bundle QR"><button type="button" class="secondary-btn" data-bundle-item="${escapeHTML(item.id)}">Bundle QR</button></td></tr>`).join("") || '<tr><td colspan="6">No inventory items.</td></tr>';
+  $("inventoryList").innerHTML = rows.slice(start, start + 10).map((item) => `<tr><td data-label="Item code">${escapeHTML(item.code)}</td><td data-label="Item">${escapeHTML(item.name)}</td><td data-label="Category">${escapeHTML(item.category)}</td><td data-label="Unit">${escapeHTML(item.unit)}</td><td data-label="Quantity">${formatQuantity(item.balance)}</td><td data-label="Bundle QR"><button type="button" class="secondary-btn" data-bundle-item="${escapeHTML(item.id)}">Bundle QR</button></td><td data-label="Select"><input type="checkbox" data-stock-select value="${escapeHTML(item.id)}" aria-label="Select ${escapeHTML(item.name)} ${escapeHTML(item.code)}"></td></tr>`).join("") || '<tr><td colspan="7">No inventory items.</td></tr>';
+  updateInventorySelection();
   $("inventoryPageInfo").textContent = rows.length ? `${start + 1}–${Math.min(start + 10, rows.length)} of ${rows.length} · Page ${clinicRecords.inventoryPage + 1} of ${pages}` : "No inventory items";
   $("inventoryPrevious").disabled = clinicRecords.inventoryPage === 0;
   $("inventoryNext").disabled = clinicRecords.inventoryPage >= pages - 1;
