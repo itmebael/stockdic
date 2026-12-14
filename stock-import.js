@@ -11,6 +11,7 @@
   const key = value => clean(value).toLowerCase();
   let version = 0;
   let plan = [];
+  let additiveRows = null;
   let clinic;
   let saving = false;
 
@@ -22,6 +23,7 @@
   function reset() {
     version++;
     plan = [];
+    additiveRows = null;
     confirm.disabled = true;
     $("stockImportPreview").hidden = true;
     $("stockImportRows").replaceChildren();
@@ -31,7 +33,7 @@
   $("openStockImport").addEventListener("click", () => {
     reset();
     clinic = state.clinic;
-    mode.value = "update";
+    mode.value = "add";
     file.value = "";
     $("stockImportTitle").textContent = "Import Stock · " + clinicConfig().name;
     dialog.showModal();
@@ -189,6 +191,51 @@
     });
   }
 
+  function additivePlan(rows, stock) {
+    const byCode = new Map();
+    const existing = new Map();
+    const records = new Map(stock.map(row => [row.id, row]));
+    for (const group of groupInventory(stock.map(normalizeStock))) {
+      const code = key(group.code);
+      byCode.set(code, byCode.has(code) ? null : group);
+      existing.set(inventoryKey(group), group);
+    }
+    const grouped = new Map();
+    for (const {row, values} of rows) {
+      const [code, name, category, unit, qty, price] = values;
+      const match = byCode.get(key(code));
+      const item = {code, name: name || match?.name, category: category || match?.category, unit: unit || match?.unit};
+      if (!(name && category && unit) && (!match || inventoryKey(item) !== inventoryKey(match))) {
+        throw new Error(`Row ${row}: include Item, Category and Unit to identify this stock.`);
+      }
+      const id = inventoryKey(item);
+      const [line] = buildPlan([{row, values: [code,item.name,item.category,item.unit,qty,price]}], [], true);
+      if (!grouped.has(id)) grouped.set(id, {...line, rows: [], quantity: 0, amount: 0});
+      const group = grouped.get(id);
+      group.rows.push(row);
+      group.quantity += line.quantity;
+      group.amount += line.quantity * line.unitPrice;
+    }
+    return [...grouped].map(([id, line]) => {
+      line.row = line.rows.join(", ");
+      const group = existing.get(id);
+      const added = line.quantity;
+      line.total = (group?.balance ?? 0) + added;
+      if (line.total > Number.MAX_SAFE_INTEGER) throw new Error(`Quantity too large for ${line.code}.`);
+      if (group) {
+        // Only increase the first record. Other lots keep their balances and QR codes.
+        line.record = records.get(group.id);
+        line.current = group.balance;
+        line.quantity = group.members[0].balance + added;
+        line.unitPrice = group.price;
+        line.action = added ? `Add ${added}` : "Unchanged";
+      } else if (added) {
+        line.unitPrice = Number((line.amount / added).toFixed(10));
+      }
+      return line;
+    });
+  }
+
   const getStock = () => fetchClinicRows(clinicConfig().table,
     "id,item_id,description,category,unit,ending_quantity,unit_price", "id");
 
@@ -204,16 +251,18 @@
       if (!/\.xlsx?$/i.test(input.name)) throw new Error("Choose an .xlsx or .xls file.");
       message("Checking stock against the current inventory…");
       const append = mode.value === "append";
-      const rows = readRows(XLSX.read(await input.arrayBuffer(), { type: "array", cellDates: true }), append);
+      const add = mode.value === "add";
+      const rows = readRows(XLSX.read(await input.arrayBuffer(), { type: "array", cellDates: true }), append || add);
       const stock = append ? [] : await getStock();
       if (token !== version || clinic !== state.clinic) return;
-      const preview = buildPlan(rows, stock, append);
+      const preview = add ? additivePlan(rows, stock) : buildPlan(rows, stock, append);
+      additiveRows = add ? rows : null;
       plan = preview.filter(line => line.action !== "Unchanged");
       const created = plan.filter(line => !line.record).length;
-      message(`${created} new · ${plan.length - created} balances to replace · ${preview.length - plan.length} unchanged`);
+      message(`${created} new · ${plan.length - created} balances to ${add ? "increase" : "replace"} · ${preview.length - plan.length} unchanged`);
       $("stockImportRows").innerHTML = preview.map(line => "<tr>" +
         [line.row, line.code, line.name, line.category, line.unit, line.current ?? "—",
-          line.quantity, line.unitPrice, line.action].map(value => "<td>" + escapeHTML(value) + "</td>").join("") +
+          line.total ?? line.quantity, line.unitPrice, line.action].map(value => "<td>" + escapeHTML(value) + "</td>").join("") +
         "</tr>").join("");
       $("stockImportPreview").hidden = false;
       confirm.disabled = !plan.length;
@@ -242,17 +291,22 @@
     try {
       message("Checking for stock changes…");
       const fresh = mode.value === "append" ? [] : await getStock();
-      const latest = new Map();
-      for (const row of fresh) {
-        const code = key(row.item_id);
-        latest.set(code, latest.has(code) ? null : row);
-      }
-      for (const line of plan) {
-        const current = latest.get(key(line.code));
-        if (current === null || (line.record
-          ? Object.keys(line.record).some(field => current?.[field] !== line.record[field])
-          : current !== undefined)) {
-          throw new Error("Stock changed for " + line.code + ".");
+      if (additiveRows) {
+        const checked = additivePlan(additiveRows, fresh).filter(line => line.action !== "Unchanged");
+        if (JSON.stringify(checked) !== JSON.stringify(plan)) throw new Error("Stock changed. Review the file again.");
+      } else if (mode.value === "update") {
+        const latest = new Map();
+        for (const row of fresh) {
+          const code = key(row.item_id);
+          latest.set(code, latest.has(code) ? null : row);
+        }
+        for (const line of plan) {
+          const current = latest.get(key(line.code));
+          if (current === null || (line.record
+            ? Object.keys(line.record).some(field => current?.[field] !== line.record[field])
+            : current !== undefined)) {
+            throw new Error("Stock changed for " + line.code + ".");
+          }
         }
       }
       const additions = plan.filter(line => !line.record);

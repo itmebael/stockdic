@@ -42,4 +42,24 @@ assert.deepEqual(additions.map(line=>[line.action,line.unitPrice]),[["Create",5]
 assert.equal(plan([lot(4,"5")],[existing])[0].action,"Replace");
 assert.throws(()=>plan([lot(4,"5")],[existing,existing]),/Multiple items/);
 assert.throws(()=>plan([lot(4,"5"),lot(5,"7")],[]),/Repeated code/);
+const records=require("node:fs").readFileSync("clinic-records.js","utf8");
+const {additivePlan,groupInventory,inventoryBundleButtons}=new Function("normalizeStock","escapeHTML","formatQuantity",
+  records.slice(records.indexOf("function inventoryKey"),records.indexOf("let inventoryGroups"))+
+  source.slice(source.indexOf("const headers"),source.indexOf("let version"))+
+  source.slice(source.indexOf("function buildPlan"),source.indexOf("const getStock"))+
+  "return {additivePlan,groupInventory,inventoryBundleButtons}")(row=>row,String,String);
+const lots=[{...existing,id:1,code:"0012",category:"Supply"},{...existing,id:2,code:"0012",category:"Supply",name:" PADS ",balance:4}];
+const groups=groupInventory(lots);
+assert.equal(groups.length,1);
+assert.equal(groups[0].balance,12);
+assert.equal(inventoryBundleButtons(groups[0]).match(/data-bundle-item/g).length,2);
+const added=additivePlan([lot(1,"5"),lot(2,"7","pads")],lots);
+assert.equal(added.length,1);
+assert.deepEqual([added[0].current,added[0].quantity,added[0].total],[12,14,18]);
+assert.equal(lots[0].balance,8);
+const box=lot(3,"7");
+box.values[3]="BOX";
+assert.equal(additivePlan([lot(1,"5"),box],lots).length,2);
+assert.equal(additivePlan([lot(1,"5"),lot(2,"7")],[])[0].quantity,6);
+assert.equal(additivePlan([{row:1,values:["0012","","","","5",""]}],lots)[0].total,17);
 console.log("Excel header, duplicate item and monthly report tests passed");

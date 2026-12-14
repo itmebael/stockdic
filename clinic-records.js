@@ -48,7 +48,7 @@ async function loadClinicRecordsPage(page) {
       if (clinic !== state.clinic || version !== inventoryVersion) return;
       inventoryClinic = clinic;
       clinicRecords.inventory = inventory.map(normalizeStock);
-      const rows = clinicRecords.inventory;
+      const rows = groupInventory(clinicRecords.inventory);
       $("inventorySummary").textContent = `${rows.length} item types · Total quantity: ${formatQuantity(rows.reduce((sum, item) => sum + item.balance, 0))} (mixed units)`;
       clinicRecords.inventoryPage = 0;
       renderInventoryPage();
@@ -486,7 +486,7 @@ $("downloadInventory").addEventListener("click", async () => {
   button.disabled = true;
   try {
     if (!window.XLSX) throw new Error("Excel export library did not load. Check your connection and reload.");
-    const rows = (await fetchClinicRows(clinicConfig().table, "id,item_id,description,category,unit,ending_quantity", "id")).map(normalizeStock);
+    const rows = groupInventory((await fetchClinicRows(clinicConfig().table, "id,item_id,description,category,unit,ending_quantity", "id")).map(normalizeStock));
     const sheet = XLSX.utils.json_to_sheet(rows.map((item) => ({ "Item code": item.code, Item: item.name, Category: item.category, Unit: item.unit, Quantity: item.balance })));
     sheet["!cols"] = [22, 48, 26, 14, 14].map((wch) => ({ wch }));
     const book = XLSX.utils.book_new();
@@ -498,12 +498,37 @@ $("downloadInventory").addEventListener("click", async () => {
   finally { button.disabled = false; }
 });
 
+function inventoryKey(item) {
+  return JSON.stringify([item.code, item.name, item.category, item.unit].map(value =>
+    String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase()));
+}
+
+function groupInventory(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = inventoryKey(item);
+    if (!groups.has(key)) groups.set(key, {...item, balance: 0, members: []});
+    const group = groups.get(key);
+    group.balance += item.balance;
+    group.members.push(item);
+  }
+  return [...groups.values()];
+}
+
+function inventoryBundleButtons(group) {
+  return group.members.map(item => {
+    const suffix = group.members.length > 1 ? ` #${escapeHTML(item.id)} (${formatQuantity(item.balance)})` : "";
+    return `<button type="button" class="secondary-btn" data-bundle-item="${escapeHTML(item.id)}">Bundle QR${suffix}</button>`;
+  }).join(" ");
+}
+
+let inventoryGroups = [];
 const inventorySelection = new Set();
 let inventoryClinic, inventoryVersion = 0, deletingInventory = false;
 
 function updateInventorySelection() {
   const count = inventorySelection.size;
-  const total = clinicRecords.inventory.length;
+  const total = inventoryGroups.length;
   const all = $("inventoryAll");
   all.disabled = deletingInventory || !total;
   all.checked = total > 0 && count === total;
@@ -519,7 +544,7 @@ function updateInventorySelection() {
 $("inventoryAll").addEventListener("change", event => {
   inventorySelection.clear();
   if (event.target.checked) {
-    for (const item of clinicRecords.inventory) inventorySelection.add(String(item.id));
+    for (const item of inventoryGroups) inventorySelection.add(String(item.id));
   }
   updateInventorySelection();
 });
@@ -533,9 +558,10 @@ $("inventoryList").addEventListener("change", ({target}) => {
 
 $("deleteInventory").addEventListener("click", async () => {
   const clinic = inventoryClinic;
-  const ids = [...inventorySelection];
+  const ids = inventoryGroups.filter(group => inventorySelection.has(String(group.id)))
+    .flatMap(group => group.members.map(item => String(item.id)));
   if (!ids.length || deletingInventory || clinic !== state.clinic) return;
-  if (!confirm(`Permanently delete ${ids.length} selected stock item(s) from ${clinicConfig().name} across all pages? This cannot be undone.`)) return;
+  if (!confirm(`Permanently delete all ${ids.length} stock records for ${inventorySelection.size} selected item(s) from ${clinicConfig().name} across all pages? This cannot be undone.`)) return;
   deletingInventory = true;
   updateInventorySelection();
   const message = $("inventoryMessage");
@@ -560,11 +586,11 @@ $("deleteInventory").addEventListener("click", async () => {
 });
 
 function renderInventoryPage() {
-  const rows = clinicRecords.inventory;
+  const rows = inventoryGroups = groupInventory(clinicRecords.inventory);
   const pages = Math.max(1, Math.ceil(rows.length / 10));
   clinicRecords.inventoryPage = Math.max(0, Math.min(clinicRecords.inventoryPage, pages - 1));
   const start = clinicRecords.inventoryPage * 10;
-  $("inventoryList").innerHTML = rows.slice(start, start + 10).map((item) => `<tr><td data-label="Item code">${escapeHTML(item.code)}</td><td data-label="Item">${escapeHTML(item.name)}</td><td data-label="Category">${escapeHTML(item.category)}</td><td data-label="Unit">${escapeHTML(item.unit)}</td><td data-label="Quantity">${formatQuantity(item.balance)}</td><td data-label="Bundle QR"><button type="button" class="secondary-btn" data-bundle-item="${escapeHTML(item.id)}">Bundle QR</button></td><td data-label="Select"><input type="checkbox" data-stock-select value="${escapeHTML(item.id)}" aria-label="Select ${escapeHTML(item.name)} ${escapeHTML(item.code)}"></td></tr>`).join("") || '<tr><td colspan="7">No inventory items.</td></tr>';
+  $("inventoryList").innerHTML = rows.slice(start, start + 10).map((item) => `<tr><td data-label="Item code">${escapeHTML(item.code)}</td><td data-label="Item">${escapeHTML(item.name)}</td><td data-label="Category">${escapeHTML(item.category)}</td><td data-label="Unit">${escapeHTML(item.unit)}</td><td data-label="Quantity">${formatQuantity(item.balance)}</td><td data-label="Bundle QR">${inventoryBundleButtons(item)}</td><td data-label="Select"><input type="checkbox" data-stock-select value="${escapeHTML(item.id)}" aria-label="Select ${escapeHTML(item.name)} ${escapeHTML(item.code)}"></td></tr>`).join("") || '<tr><td colspan="7">No inventory items.</td></tr>';
   updateInventorySelection();
   $("inventoryPageInfo").textContent = rows.length ? `${start + 1}–${Math.min(start + 10, rows.length)} of ${rows.length} · Page ${clinicRecords.inventoryPage + 1} of ${pages}` : "No inventory items";
   $("inventoryPrevious").disabled = clinicRecords.inventoryPage === 0;

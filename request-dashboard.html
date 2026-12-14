@@ -634,11 +634,12 @@
     <h2 id="stockImportTitle">Import Stock</h2>
     <label>Import mode
       <select id="stockImportMode">
+        <option value="add">Add quantities to matching items</option>
         <option value="update">Update balances by item code</option>
         <option value="append">Create separate items (allow duplicates)</option>
       </select>
     </label>
-    <p>Update balances matches unique codes and combines matching lots in monthly REPORT sheets. Create separate items adds every row, even if the name and code already exist. Importing the same file again in this mode adds another copy.</p>
+    <p>Add quantities combines matching codes, names, categories and units, then adds the imported quantity to stock. Importing twice adds it twice. For a month-end balance, choose Update balances instead. Create separate items keeps individual records under one inventory total.</p>
     <p>Include Item code and Quantity, or Item ID and Ending Balance Qty. New items also need Item, Category and Unit. Unit price defaults to zero for new items. Review the preview before importing.</p>
     <div class="form-actions">
       <button type="button" class="secondary-btn" id="stockTemplate">Download template</button>
@@ -697,12 +698,12 @@
   <script src="request-dashboard.js?v=duplicate-stock"></script>
   <script src="stock-dashboard.js?v=20261214-isolation"></script>
   <script src="dr-parser.js?v=20261214-isolation"></script>
-  <script src="clinic-records.js?v=20261214-selection"></script>
+  <script src="clinic-records.js?v=group-stock"></script>
   <script src="dr-batch-core.js?v=20261214-isolation"></script>
   <script src="dr-batch.js?v=20261214-isolation"></script>
   <script src="dr-notifications.js?v=20261214-isolation"></script>
   <script src="inventory-buffer.js"></script>
-  <script src="stock-import.js?v=duplicate-stock"></script>
+  <script src="stock-import.js?v=group-stock"></script>
   <script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="bundle-release.js?v=20261214-isolation"></script>
